@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>shitami（下見）— 空港ファイナルアプローチ3Dプレビュー</title>
+  <link
+    href="https://cesium.com/downloads/cesiumjs/releases/1.128/Build/Cesium/Widgets/widgets.css"
+    rel="stylesheet"
+  />
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.128/Build/Cesium/Cesium.js"></script>
+  <style>
+    :root {
+      --bg-panel: rgba(15, 23, 42, 0.88);
+      --bg-input: rgba(30, 41, 59, 0.92);
+      --border: rgba(148, 163, 184, 0.28);
+      --border-focus: #38bdf8;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-hover: #38bdf8;
+      --amber: #fbbf24;
+      --ok: #34d399;
+      --err: #f87171;
+      --radius: 8px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #0b1120;
+      color: var(--text-main);
+      font-family: var(--font-sans);
+    }
+
+    #cesiumContainer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top Control Panel */
+    #controlPanel {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .panel-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 10px;
+      margin-right: 2px;
+      border-right: 1px solid var(--border);
+      align-self: center;
+    }
+
+    .brand-name {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent-hover);
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .field-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    select {
+      height: 34px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-main);
+      padding: 0 10px;
+      font-size: 13px;
+      font-family: var(--font-mono);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+    }
+
+    #icaoInput {
+      width: 96px;
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    #headingInput {
+      width: 86px;
+      font-weight: 700;
+    }
+
+    .distance-field {
+      min-width: 195px;
+    }
+
+    .distance-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+    }
+
+    input[type="range"] {
+      width: 130px;
+      accent-color: var(--accent-hover);
+      cursor: pointer;
+    }
+
+    .distance-readout {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #e2e8f0;
+      white-space: nowrap;
+      min-width: 112px;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+
+    button {
+      height: 34px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: rgba(51, 65, 85, 0.85);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 0 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      background: rgba(71, 85, 105, 0.95);
+      border-color: rgba(148, 163, 184, 0.55);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #showBtn {
+      background: var(--accent);
+      border-color: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    #showBtn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .key-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--err);
+      display: inline-block;
+    }
+
+    .key-dot.ready {
+      background: var(--ok);
+    }
+
+    /* API Settings Drawer */
+    #apiDrawer {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px 14px;
+    }
+
+    #apiDrawer.hidden {
+      display: none;
+    }
+
+    .key-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .key-input-wrap input {
+      width: 260px;
+    }
+
+    .icon-btn {
+      padding: 0 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    #tileSourceSelect {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      min-width: 195px;
+    }
+
+    .api-note {
+      width: 100%;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Status & Telemetry Card */
+    #hudBottom {
+      position: fixed;
+      left: 12px;
+      bottom: 42px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(460px, calc(100vw - 24px));
+      pointer-events: none;
+    }
+
+    .hud-card {
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 12px;
+      line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+    }
+
+    .hud-card.hidden {
+      display: none;
+    }
+
+    #statusCard.error {
+      border-color: rgba(248, 113, 113, 0.65);
+      color: #fecaca;
+    }
+
+    #statusCard.loading {
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #bae6fd;
+    }
+
+    #statusCard.ok {
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #d1fae5;
+    }
+
+    .airport-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .airport-icao {
+      font-family: var(--font-mono);
+      color: var(--amber);
+      font-size: 14px;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .telemetry-grid span.lbl {
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .controls-hint {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Idle Welcome Overlay (before first render) */
+    #idleHint {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: none;
+      padding: 20px;
+    }
+
+    #idleHint.hidden {
+      display: none;
+    }
+
+    .idle-box {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 26px;
+      max-width: 520px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .idle-box h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .idle-box p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    @media (max-width: 760px) {
+      .brand {
+        border-right: none;
+        padding-right: 0;
+      }
+      .actions {
+        margin-left: 0;
+      }
+      .key-input-wrap input {
+        width: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="cesiumContainer"></div>
+
+  <header id="controlPanel" aria-label="進入視点コントロール">
+    <form id="approachForm" class="panel-row" autocomplete="off">
+      <div class="brand">
+        <span class="brand-name">shitami</span>
+        <span class="brand-sub">下見</span>
+      </div>
+
+      <div class="field">
+        <label for="icaoInput">空港ICAO</label>
+        <input
+          id="icaoInput"
+          type="text"
+          value="RJTT"
+          maxlength="8"
+          placeholder="OMDB"
+          spellcheck="false"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="headingInput">
+          進入方位 (°)
+          <span id="rwyHint" class="field-hint">RWY 34</span>
+        </label>
+        <input
+          id="headingInput"
+          type="number"
+          min="0"
+          max="360"
+          step="1"
+          value="340"
+          required
+        />
+      </div>
+
+      <div class="field distance-field">
+        <label for="distanceSlider">進入距離 (1–10 NM)</label>
+        <div class="distance-control">
+          <input
+            id="distanceSlider"
+            type="range"
+            min="1"
+            max="10"
+            step="0.5"
+            value="3"
+          />
+          <span id="distanceReadout" class="distance-readout">3.0 NM (5,556 m)</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="showBtn" type="submit">進入視点で表示</button>
+        <button id="resetBtn" type="button" disabled>進入視点にリセット</button>
+        <button id="apiToggleBtn" type="button" aria-expanded="false">
+          <span id="keyDot" class="key-dot"></span>
+          API設定
+        </button>
+      </div>
+    </form>
+
+    <section id="apiDrawer" class="hidden" aria-label="APIキーおよびトークン設定">
+      <div class="field">
+        <label for="tileSourceSelect">3D Tiles 取得元</label>
+        <select id="tileSourceSelect">
+          <option value="auto">自動（Google優先 / Cesium ion）</option>
+          <option value="google">Google Map Tiles API（直接）</option>
+          <option value="cesium_ion">Cesium ion（Asset 2275207）</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="googleKeyInput">Google Map Tiles APIキー</label>
+        <div class="key-input-wrap">
+          <input
+            id="googleKeyInput"
+            type="password"
+            placeholder="AIza..."
+            spellcheck="false"
+          />
+          <button type="button" class="icon-btn" data-toggle-vis="googleKeyInput">表示</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="cesiumTokenInput">Cesium ion トークン</label>
+        <div class="key-input-wrap">
+          <input
+            id="cesiumTokenInput"
+            type="password"
+            placeholder="eyJ..."
+            spellcheck="false"
+          />
+          <button type="button" class="icon-btn" data-toggle-vis="cesiumTokenInput">表示</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>&nbsp;</label>
+        <button id="clearKeysBtn" type="button">保存キーを削除</button>
+      </div>
+
+      <div class="api-note">
+        入力したキー／トークンはブラウザの <code>localStorage</code> に自動保存されます。
+        「進入視点で表示」を押すまで Google Photorealistic 3D Tiles のリクエストは送信されません（<code>maximumScreenSpaceError = 24</code>）。
+      </div>
+    </section>
+  </header>
+
+  <div id="idleHint">
+    <div class="idle-box">
+      <h1>shitami（下見）— 着陸進入 3D プレビュー</h1>
+      <p>
+        空港ICAOコード（例: <code>RJTT</code>, <code>OMDB</code>）、進入方位、距離を指定して
+        「進入視点で表示」を押すと、3°グライドスロープ上のファイナルアプローチ視点で
+        Google Photorealistic 3D Tiles を読み込みます。
+      </p>
+    </div>
+  </div>
+
+  <aside id="hudBottom" aria-live="polite">
+    <div id="statusCard" class="hud-card hidden"></div>
+    <div id="infoCard" class="hud-card hidden">
+      <div class="airport-title">
+        <span id="infoIcao" class="airport-icao"></span>
+        <span id="infoName"></span>
+      </div>
+      <div class="telemetry-grid">
+        <div><span class="lbl">空港座標</span><span id="infoCoord"></span></div>
+        <div><span class="lbl">空港標高</span><span id="infoElev"></span></div>
+        <div><span class="lbl">進入方位</span><span id="infoHeading"></span></div>
+        <div><span class="lbl">進入距離</span><span id="infoDist"></span></div>
+        <div><span class="lbl">カメラ高度</span><span id="infoCamAlt"></span></div>
+        <div><span class="lbl">ピッチ角</span><span id="infoPitch">-3.5° (GS 3.0°)</span></div>
+      </div>
+      <div class="controls-hint">
+        左ドラッグ: パン / ホイール・右ドラッグ: ズーム / 中ドラッグ・Ctrl+ドラッグ: 回転・チルト
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const OURAIRPORTS_CSV_URL =
+        "https://davidmegginson.github.io/ourairports-data/airports.csv";
+      const GOOGLE_3DTILES_BASE_URL =
+        "https://tile.googleapis.com/v1/3dtiles/root.json";
+      const CESIUM_GOOGLE_3DTILES_ASSET_ID = 2275207;
+      const NM_TO_METERS = 1852;
+      const FT_TO_METERS = 0.3048;
+      const GLIDESLOPE_DEG = 3.0;
+      const CAMERA_PITCH_DEG = -3.5;
+      const MAX_SCREEN_SPACE_ERROR = 24;
+
+      const STORAGE_KEYS = {
+        googleApiKey: "shitami.googleApiKey",
+        cesiumIonToken: "shitami.cesiumIonToken",
+        tileSource: "shitami.tileSource",
+        icao: "shitami.icao",
+        heading: "shitami.heading",
+        distanceNm: "shitami.distanceNm",
+      };
+
+      // DOM references
+      const formEl = document.getElementById("approachForm");
+      const icaoInput = document.getElementById("icaoInput");
+      const headingInput = document.getElementById("headingInput");
+      const rwyHintEl = document.getElementById("rwyHint");
+      const distanceSlider = document.getElementById("distanceSlider");
+      const distanceReadout = document.getElementById("distanceReadout");
+      const showBtn = document.getElementById("showBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const apiToggleBtn = document.getElementById("apiToggleBtn");
+      const keyDot = document.getElementById("keyDot");
+      const apiDrawer = document.getElementById("apiDrawer");
+      const tileSourceSelect = document.getElementById("tileSourceSelect");
+      const googleKeyInput = document.getElementById("googleKeyInput");
+      const cesiumTokenInput = document.getElementById("cesiumTokenInput");
+      const clearKeysBtn = document.getElementById("clearKeysBtn");
+      const idleHintEl = document.getElementById("idleHint");
+      const statusCard = document.getElementById("statusCard");
+      const infoCard = document.getElementById("infoCard");
+      const infoIcao = document.getElementById("infoIcao");
+      const infoName = document.getElementById("infoName");
+      const infoCoord = document.getElementById("infoCoord");
+      const infoElev = document.getElementById("infoElev");
+      const infoHeading = document.getElementById("infoHeading");
+      const infoDist = document.getElementById("infoDist");
+      const infoCamAlt = document.getElementById("infoCamAlt");
+
+      // Prevent Cesium from issuing any Ion request before the user clicks "Show".
+      Cesium.Ion.defaultAccessToken = "";
+
+      const viewer = new Cesium.Viewer("cesiumContainer", {
+        globe: false,
+        skyAtmosphere: new Cesium.SkyAtmosphere(),
+        geocoder: false,
+        homeButton: false,
+        sceneModePicker: false,
+        baseLayerPicker: false,
+        navigationHelpButton: false,
+        animation: false,
+        timeline: false,
+        fullscreenButton: false,
+        infoBox: false,
+        selectionIndicator: false,
+      });
+
+      // State
+      let airportIndexPromise = null;
+      let airportByIdent = null;
+      let airportByIcao = null;
+      let activeTileset = null;
+      let activeTilesetSignature = null;
+      let lastApproachView = null;
+      let markerEntities = [];
+
+      // Expose pure helpers on window.shitamiCore for automated verification if needed.
+      function normalizeHeading(deg) {
+        const n = Number(deg);
+        if (!Number.isFinite(n)) return 0;
+        return ((n % 360) + 360) % 360;
+      }
+
+      /**
+       * WGS84 Vincenty direct geodesic formula:
+       * Computes destination (latDeg, lonDeg) given origin, initial bearing (deg), and distance (m).
+       */
+      function destinationPointWGS84(latDeg, lonDeg, bearingDeg, distanceM) {
+        const a = 6378137.0;
+        const f = 1 / 298.257223563;
+        const b = (1 - f) * a;
+
+        const phi1 = Cesium.Math.toRadians(latDeg);
+        const lambda1 = Cesium.Math.toRadians(lonDeg);
+        const alpha1 = Cesium.Math.toRadians(bearingDeg);
+
+        const sinAlpha1 = Math.sin(alpha1);
+        const cosAlpha1 = Math.cos(alpha1);
+
+        const tanU1 = (1 - f) * Math.tan(phi1);
+        const cosU1 = 1 / Math.sqrt(1 + tanU1 * tanU1);
+        const sinU1 = tanU1 * cosU1;
+
+        const sigma1 = Math.atan2(tanU1, cosAlpha1);
+        const sinAlpha = cosU1 * sinAlpha1;
+        const cosSqAlpha = 1 - sinAlpha * sinAlpha;
+        const uSq = (cosSqAlpha * (a * a - b * b)) / (b * b);
+        const A =
+          1 + (uSq / 16384) * (4096 + uSq * (-768 + uSq * (320 - 175 * uSq)));
+        const B =
+          (uSq / 1024) * (256 + uSq * (-128 + uSq * (74 - 47 * uSq)));
+
+        let sigma = distanceM / (b * A);
+        let sigmaP = 2 * Math.PI;
+        let cos2SigmaM = 0;
+        let sinSigma = 0;
+        let cosSigma = 0;
+        let iter = 0;
+
+        while (Math.abs(sigma - sigmaP) > 1e-12 && iter < 100) {
+          cos2SigmaM = Math.cos(2 * sigma1 + sigma);
+          sinSigma = Math.sin(sigma);
+          cosSigma = Math.cos(sigma);
+          const deltaSigma =
+            B *
+            sinSigma *
+            (cos2SigmaM +
+              (B / 4) *
+                (cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM) -
+                  (B / 6) *
+                    cos2SigmaM *
+                    (-3 + 4 * sinSigma * sinSigma) *
+                    (-3 + 4 * cos2SigmaM * cos2SigmaM)));
+          sigmaP = sigma;
+          sigma = distanceM / (b * A) + deltaSigma;
+          iter += 1;
+        }
+
+        const tmp = sinU1 * sinSigma - cosU1 * cosSigma * cosAlpha1;
+        const phi2 = Math.atan2(
+          sinU1 * cosSigma + cosU1 * sinSigma * cosAlpha1,
+          (1 - f) * Math.sqrt(sinAlpha * sinAlpha + tmp * tmp)
+        );
+        const lambda = Math.atan2(
+          sinSigma * sinAlpha1,
+          cosU1 * cosSigma - sinU1 * sinSigma * cosAlpha1
+        );
+        const C = (f / 16) * cosSqAlpha * (4 + f * (4 - 3 * cosSqAlpha));
+        const L =
+          lambda -
+          (1 - C) *
+            f *
+            sinAlpha *
+            (sigma +
+              C *
+                sinSigma *
+                (cos2SigmaM +
+                  C * cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM)));
+
+        let lon2Deg = Cesium.Math.toDegrees(lambda1 + L);
+        lon2Deg = ((lon2Deg + 540) % 360) - 180;
+        const lat2Deg = Cesium.Math.toDegrees(phi2);
+
+        return { latDeg: lat2Deg, lonDeg: lon2Deg };
+      }
+
+      /**
+       * Computes approach camera placement on a 3-degree glideslope.
+       */
+      function computeApproachCamera(airport, headingInputDeg, distanceNm) {
+        const headingDeg = normalizeHeading(headingInputDeg);
+        const backBearingDeg = (headingDeg + 180) % 360;
+        const distanceM = distanceNm * NM_TO_METERS;
+        const elevationM = airport.elevationFt * FT_TO_METERS;
+        const glideHeightM =
+          distanceM * Math.tan(Cesium.Math.toRadians(GLIDESLOPE_DEG));
+        const cameraAltM = elevationM + glideHeightM;
+
+        const camPos = destinationPointWGS84(
+          airport.latDeg,
+          airport.lonDeg,
+          backBearingDeg,
+          distanceM
+        );
+
+        return {
+          airport,
+          headingDeg,
+          backBearingDeg,
+          distanceNm,
+          distanceM,
+          elevationM,
+          glideHeightM,
+          cameraLatDeg: camPos.latDeg,
+          cameraLonDeg: camPos.lonDeg,
+          cameraAltM,
+          pitchDeg: CAMERA_PITCH_DEG,
+          rollDeg: 0,
+        };
+      }
+
+      /**
+       * RFC-4180 compliant streaming-friendly CSV parser for OurAirports airports.csv.
+       */
+      function parseOurAirportsCsv(csvText) {
+        const byIdent = new Map();
+        const byIcao = new Map();
+
+        let i = 0;
+        const len = csvText.length;
+
+        function readRow() {
+          const fields = [];
+          let field = "";
+          let inQuotes = false;
+
+          while (i < len) {
+            const ch = csvText[i];
+            if (inQuotes) {
+              if (ch === '"') {
+                if (i + 1 < len && csvText[i + 1] === '"') {
+                  field += '"';
+                  i += 2;
+                } else {
+                  inQuotes = false;
+                  i += 1;
+                }
+              } else {
+                field += ch;
+                i += 1;
+              }
+            } else if (ch === '"') {
+              inQuotes = true;
+              i += 1;
+            } else if (ch === ",") {
+              fields.push(field);
+              field = "";
+              i += 1;
+            } else if (ch === "\r" || ch === "\n") {
+              fields.push(field);
+              if (ch === "\r" && i + 1 < len && csvText[i + 1] === "\n") {
+                i += 2;
+              } else {
+                i += 1;
+              }
+              return fields;
+            } else {
+              field += ch;
+              i += 1;
+            }
+          }
+
+          if (field.length > 0 || fields.length > 0) {
+            fields.push(field);
+            return fields;
+          }
+          return null;
+        }
+
+        const header = readRow();
+        if (!header) {
+          throw new Error("OurAirports CSV のヘッダーが空です。");
+        }
+
+        const colIdx = {
+          ident: header.indexOf("ident"),
+          name: header.indexOf("name"),
+          lat: header.indexOf("latitude_deg"),
+          lon: header.indexOf("longitude_deg"),
+          elev: header.indexOf("elevation_ft"),
+          icao: header.indexOf("icao_code"),
+          country: header.indexOf("iso_country"),
+          municipality: header.indexOf("municipality"),
+        };
+
+        if (
+          colIdx.ident < 0 ||
+          colIdx.name < 0 ||
+          colIdx.lat < 0 ||
+          colIdx.lon < 0 ||
+          colIdx.elev < 0
+        ) {
+          throw new Error("OurAirports CSV の必須列が見つかりません。");
+        }
+
+        let row;
+        while ((row = readRow()) !== null) {
+          const ident = (row[colIdx.ident] || "").trim().toUpperCase();
+          if (!ident) continue;
+
+          const latDeg = parseFloat(row[colIdx.lat]);
+          const lonDeg = parseFloat(row[colIdx.lon]);
+          if (!Number.isFinite(latDeg) || !Number.isFinite(lonDeg)) continue;
+
+          const elevRaw = parseFloat(row[colIdx.elev]);
+          const elevationFt = Number.isFinite(elevRaw) ? elevRaw : 0;
+          const icaoCode =
+            colIdx.icao >= 0 ? (row[colIdx.icao] || "").trim().toUpperCase() : "";
+
+          const record = {
+            ident,
+            icaoCode: icaoCode || ident,
+            name: (row[colIdx.name] || ident).trim(),
+            latDeg,
+            lonDeg,
+            elevationFt,
+            country: colIdx.country >= 0 ? (row[colIdx.country] || "").trim() : "",
+            municipality:
+              colIdx.municipality >= 0
+                ? (row[colIdx.municipality] || "").trim()
+                : "",
+          };
+
+          byIdent.set(ident, record);
+          if (icaoCode && !byIcao.has(icaoCode)) {
+            byIcao.set(icaoCode, record);
+          }
+        }
+
+        return { byIdent, byIcao };
+      }
+
+      async function ensureAirportIndex() {
+        if (airportByIdent) return;
+        if (!airportIndexPromise) {
+          airportIndexPromise = (async () => {
+            setStatus("OurAirports 空港データベースを取得中...", "loading");
+            const resp = await fetch(OURAIRPORTS_CSV_URL, { cache: "force-cache" });
+            if (!resp.ok) {
+              throw new Error(
+                `OurAirports CSV の取得に失敗しました (HTTP ${resp.status})`
+              );
+            }
+            const text = await resp.text();
+            setStatus("空港データベースを解析中...", "loading");
+            const parsed = parseOurAirportsCsv(text);
+            airportByIdent = parsed.byIdent;
+            airportByIcao = parsed.byIcao;
+          })().catch((err) => {
+            airportIndexPromise = null;
+            throw err;
+          });
+        }
+        await airportIndexPromise;
+      }
+
+      function lookupAirport(code) {
+        const key = code.trim().toUpperCase();
+        return airportByIdent.get(key) || airportByIcao.get(key) || null;
+      }
+
+      function setStatus(message, kind = "loading") {
+        if (!message) {
+          statusCard.className = "hud-card hidden";
+          statusCard.textContent = "";
+          return;
+        }
+        statusCard.className = `hud-card ${kind}`;
+        statusCard.textContent = message;
+      }
+
+      function updateRunwayHint() {
+        const h = normalizeHeading(headingInput.value);
+        let rwyNum = Math.round(h / 10);
+        if (rwyNum === 0) rwyNum = 36;
+        rwyHintEl.textContent = `RWY ${String(rwyNum).padStart(2, "0")}`;
+      }
+
+      function updateDistanceReadout() {
+        const nm = parseFloat(distanceSlider.value);
+        const meters = Math.round(nm * NM_TO_METERS);
+        distanceReadout.textContent = `${nm.toFixed(1)} NM (${meters.toLocaleString("en-US")} m)`;
+      }
+
+      function updateKeyIndicator() {
+        const hasGoogle = googleKeyInput.value.trim().length > 0;
+        const hasIon = cesiumTokenInput.value.trim().length > 0;
+        keyDot.classList.toggle("ready", hasGoogle || hasIon);
+      }
+
+      function setDrawerOpen(open) {
+        apiDrawer.classList.toggle("hidden", !open);
+        apiToggleBtn.setAttribute("aria-expanded", String(open));
+      }
+
+      function saveToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.googleApiKey, googleKeyInput.value.trim());
+          localStorage.setItem(STORAGE_KEYS.cesiumIonToken, cesiumTokenInput.value.trim());
+          localStorage.setItem(STORAGE_KEYS.tileSource, tileSourceSelect.value);
+          localStorage.setItem(STORAGE_KEYS.icao, icaoInput.value.trim().toUpperCase());
+          localStorage.setItem(STORAGE_KEYS.heading, headingInput.value);
+          localStorage.setItem(STORAGE_KEYS.distanceNm, distanceSlider.value);
+        } catch {
+          // Ignore storage quota / privacy mode errors.
+        }
+        updateKeyIndicator();
+      }
+
+      function loadFromStorage() {
+        try {
+          const g = localStorage.getItem(STORAGE_KEYS.googleApiKey);
+          const c = localStorage.getItem(STORAGE_KEYS.cesiumIonToken);
+          const s = localStorage.getItem(STORAGE_KEYS.tileSource);
+          const icao = localStorage.getItem(STORAGE_KEYS.icao);
+          const hdg = localStorage.getItem(STORAGE_KEYS.heading);
+          const dist = localStorage.getItem(STORAGE_KEYS.distanceNm);
+
+          if (g !== null) googleKeyInput.value = g;
+          if (c !== null) cesiumTokenInput.value = c;
+          if (s && ["auto", "google", "cesium_ion"].includes(s)) {
+            tileSourceSelect.value = s;
+          }
+          if (icao) icaoInput.value = icao;
+          if (hdg !== null && hdg !== "") headingInput.value = hdg;
+          if (dist !== null && dist !== "") distanceSlider.value = dist;
+        } catch {
+          // Ignore storage access errors.
+        }
+        updateRunwayHint();
+        updateDistanceReadout();
+        updateKeyIndicator();
+      }
+
+      /**
+       * Optional local config preload when served via HTTP alongside a gitignored config.local.json.
+       * Never overrides credentials already stored by the user in localStorage.
+       */
+      async function tryLoadOptionalLocalConfig() {
+        if (location.protocol !== "http:" && location.protocol !== "https:") {
+          return;
+        }
+        try {
+          const resp = await fetch("./config.local.json", { cache: "no-store" });
+          if (!resp.ok) return;
+          const cfg = await resp.json();
+          let updated = false;
+          if (!googleKeyInput.value.trim() && typeof cfg.google_maps_api_key === "string" && cfg.google_maps_api_key.trim()) {
+            googleKeyInput.value = cfg.google_maps_api_key.trim();
+            updated = true;
+          }
+          if (!cesiumTokenInput.value.trim() && typeof cfg.cesium_ion_token === "string" && cfg.cesium_ion_token.trim()) {
+            cesiumTokenInput.value = cfg.cesium_ion_token.trim();
+            updated = true;
+          }
+          if (
+            !localStorage.getItem(STORAGE_KEYS.tileSource) &&
+            typeof cfg.tile_source === "string" &&
+            ["auto", "google", "cesium_ion"].includes(cfg.tile_source)
+          ) {
+            tileSourceSelect.value = cfg.tile_source;
+            updated = true;
+          }
+          if (updated) {
+            saveToStorage();
+          }
+        } catch {
+          // Optional file; ignore when absent.
+        }
+      }
+
+      function resolveTileAttempts() {
+        const mode = tileSourceSelect.value;
+        const googleKey = googleKeyInput.value.trim();
+        const cesiumToken = cesiumTokenInput.value.trim();
+
+        if (mode === "google") {
+          if (!googleKey) {
+            throw new Error("Google Map Tiles APIキーを入力してください。");
+          }
+          return [{ kind: "google", credential: googleKey }];
+        }
+
+        if (mode === "cesium_ion") {
+          if (!cesiumToken) {
+            throw new Error("Cesium ion トークンを入力してください。");
+          }
+          return [{ kind: "cesium_ion", credential: cesiumToken }];
+        }
+
+        // auto mode: prefer Google direct key if present, fall back to Cesium ion if present
+        const attempts = [];
+        if (googleKey) attempts.push({ kind: "google", credential: googleKey });
+        if (cesiumToken) attempts.push({ kind: "cesium_ion", credential: cesiumToken });
+
+        if (attempts.length === 0) {
+          setDrawerOpen(true);
+          throw new Error(
+            "API設定を開き、Google Map Tiles APIキー または Cesium ion トークンを入力してください。"
+          );
+        }
+        return attempts;
+      }
+
+      async function loadTilesetAttempt(attempt) {
+        const tilesetOptions = {
+          maximumScreenSpaceError: MAX_SCREEN_SPACE_ERROR,
+          showCreditsOnScreen: true,
+        };
+
+        if (attempt.kind === "google") {
+          const url = `${GOOGLE_3DTILES_BASE_URL}?key=${encodeURIComponent(attempt.credential)}`;
+          return await Cesium.Cesium3DTileset.fromUrl(url, tilesetOptions);
+        }
+
+        Cesium.Ion.defaultAccessToken = attempt.credential;
+        return await Cesium.Cesium3DTileset.fromIonAssetId(
+          CESIUM_GOOGLE_3DTILES_ASSET_ID,
+          tilesetOptions
+        );
+      }
+
+      async function ensureTilesetLoaded() {
+        const attempts = resolveTileAttempts();
+
+        // Reuse existing tileset if its source & credential still match the first preferred attempt
+        if (
+          activeTileset &&
+          activeTilesetSignature === `${attempts[0].kind}:${attempts[0].credential}`
+        ) {
+          return activeTileset;
+        }
+
+        let lastError = null;
+        for (let idx = 0; idx < attempts.length; idx += 1) {
+          const attempt = attempts[idx];
+          const signature = `${attempt.kind}:${attempt.credential}`;
+          if (activeTileset && activeTilesetSignature === signature) {
+            return activeTileset;
+          }
+
+          const label =
+            attempt.kind === "google"
+              ? "Google Photorealistic 3D Tiles（直接API）"
+              : "Google Photorealistic 3D Tiles（Cesium ion Asset 2275207）";
+          setStatus(`${label} を読み込み中...`, "loading");
+
+          try {
+            const newTileset = await loadTilesetAttempt(attempt);
+            if (activeTileset) {
+              viewer.scene.primitives.remove(activeTileset);
+            }
+            activeTileset = viewer.scene.primitives.add(newTileset);
+            activeTilesetSignature = signature;
+            return activeTileset;
+          } catch (err) {
+            lastError = err;
+            if (idx + 1 < attempts.length) {
+              setStatus(
+                `直接APIでの読み込みに失敗したため、Cesium ion にフォールバックします...`,
+                "loading"
+              );
+            }
+          }
+        }
+
+        throw new Error(
+          `3D Tiles の読み込みに失敗しました: ${lastError?.message || lastError}`
+        );
+      }
+
+      function clearAirportMarkers() {
+        for (const entity of markerEntities) {
+          viewer.entities.remove(entity);
+        }
+        markerEntities = [];
+      }
+
+      function addAirportMarker(airport, elevationM) {
+        clearAirportMarkers();
+
+        const ringRadiusM = 90;
+        const ringSegments = 48;
+        const ringPositions = [];
+        for (let s = 0; s <= ringSegments; s += 1) {
+          const bearing = (s / ringSegments) * 360;
+          const pt = destinationPointWGS84(
+            airport.latDeg,
+            airport.lonDeg,
+            bearing,
+            ringRadiusM
+          );
+          ringPositions.push(
+            Cesium.Cartesian3.fromDegrees(pt.lonDeg, pt.latDeg, elevationM)
+          );
+        }
+
+        const ringEntity = viewer.entities.add({
+          name: `${airport.ident} Center Ring`,
+          polyline: {
+            positions: ringPositions,
+            width: 3,
+            material: Cesium.Color.fromCssColorString("#38bdf8").withAlpha(0.95),
+            depthFailMaterial: Cesium.Color.fromCssColorString("#38bdf8").withAlpha(0.5),
+          },
+        });
+
+        const pinStemEntity = viewer.entities.add({
+          name: `${airport.ident} Pin Stem`,
+          polyline: {
+            positions: [
+              Cesium.Cartesian3.fromDegrees(airport.lonDeg, airport.latDeg, elevationM),
+              Cesium.Cartesian3.fromDegrees(
+                airport.lonDeg,
+                airport.latDeg,
+                elevationM + 45
+              ),
+            ],
+            width: 2.5,
+            material: Cesium.Color.fromCssColorString("#fbbf24").withAlpha(0.95),
+            depthFailMaterial: Cesium.Color.fromCssColorString("#fbbf24").withAlpha(0.55),
+          },
+        });
+
+        const pinHeadEntity = viewer.entities.add({
+          name: airport.name,
+          position: Cesium.Cartesian3.fromDegrees(
+            airport.lonDeg,
+            airport.latDeg,
+            elevationM + 45
+          ),
+          point: {
+            pixelSize: 10,
+            color: Cesium.Color.fromCssColorString("#fbbf24"),
+            outlineColor: Cesium.Color.WHITE,
+            outlineWidth: 2,
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          },
+          label: {
+            text: `${airport.ident}  ${airport.name}`,
+            font: "600 13px system-ui, -apple-system, sans-serif",
+            fillColor: Cesium.Color.WHITE,
+            outlineColor: Cesium.Color.fromCssColorString("#0f172a"),
+            outlineWidth: 4,
+            style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+            showBackground: true,
+            backgroundColor: Cesium.Color.fromCssColorString("#0f172a").withAlpha(0.75),
+            backgroundPadding: new Cesium.Cartesian2(8, 4),
+            verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+            pixelOffset: new Cesium.Cartesian2(0, -14),
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          },
+        });
+
+        markerEntities.push(ringEntity, pinStemEntity, pinHeadEntity);
+      }
+
+      /**
+       * Sets Cesium clock to local solar noon for the airport longitude so SkyAtmosphere
+       * displays a bright daytime sky consistent with Photorealistic 3D Tiles.
+       */
+      function setDaytimeSkyForLongitude(lonDeg) {
+        const utcHours = ((12 - lonDeg / 15) % 24 + 24) % 24;
+        const wholeHours = Math.floor(utcHours);
+        const minutes = Math.floor((utcHours - wholeHours) * 60);
+        const iso = `2026-06-21T${String(wholeHours).padStart(2, "0")}:${String(
+          minutes
+        ).padStart(2, "0")}:00Z`;
+        viewer.clock.currentTime = Cesium.JulianDate.fromIso8601(iso);
+        viewer.clock.shouldAnimate = false;
+      }
+
+      function applyApproachCamera(view) {
+        viewer.camera.setView({
+          destination: Cesium.Cartesian3.fromDegrees(
+            view.cameraLonDeg,
+            view.cameraLatDeg,
+            view.cameraAltM
+          ),
+          orientation: {
+            heading: Cesium.Math.toRadians(view.headingDeg),
+            pitch: Cesium.Math.toRadians(view.pitchDeg),
+            roll: Cesium.Math.toRadians(view.rollDeg),
+          },
+        });
+      }
+
+      function updateInfoCard(view) {
+        const { airport } = view;
+        const placeParts = [airport.municipality, airport.country].filter(Boolean);
+        infoIcao.textContent = airport.ident;
+        infoName.textContent =
+          placeParts.length > 0
+            ? `${airport.name} (${placeParts.join(", ")})`
+            : airport.name;
+        infoCoord.textContent = `${airport.latDeg.toFixed(5)}, ${airport.lonDeg.toFixed(5)}`;
+        infoElev.textContent = `${Math.round(airport.elevationFt)} ft (${Math.round(
+          view.elevationM
+        )} m)`;
+        infoHeading.textContent = `${String(Math.round(view.headingDeg)).padStart(3, "0")}°`;
+        infoDist.textContent = `${view.distanceNm.toFixed(1)} NM (${Math.round(
+          view.distanceM
+        ).toLocaleString("en-US")} m)`;
+        const camAltFt = Math.round(view.cameraAltM / FT_TO_METERS);
+        infoCamAlt.textContent = `${Math.round(view.cameraAltM)} m (${camAltFt.toLocaleString(
+          "en-US"
+        )} ft MSL)`;
+        infoCard.classList.remove("hidden");
+      }
+
+      async function handleShowApproach(event) {
+        event.preventDefault();
+        saveToStorage();
+
+        const rawIcao = icaoInput.value.trim().toUpperCase();
+        if (!rawIcao) {
+          setStatus("空港ICAOコードを入力してください。", "error");
+          return;
+        }
+        icaoInput.value = rawIcao;
+
+        const headingVal = parseFloat(headingInput.value);
+        if (!Number.isFinite(headingVal) || headingVal < 0 || headingVal > 360) {
+          setStatus("進入方位は 0〜360 の数値で入力してください。", "error");
+          return;
+        }
+
+        const distanceNm = parseFloat(distanceSlider.value);
+
+        showBtn.disabled = true;
+        try {
+          await ensureAirportIndex();
+          const airport = lookupAirport(rawIcao);
+          if (!airport) {
+            throw new Error(
+              `ICAOコード「${rawIcao}」に一致する空港が見つかりませんでした。`
+            );
+          }
+
+          await ensureTilesetLoaded();
+
+          const view = computeApproachCamera(airport, headingVal, distanceNm);
+          lastApproachView = view;
+
+          setDaytimeSkyForLongitude(airport.lonDeg);
+          addAirportMarker(airport, view.elevationM);
+          applyApproachCamera(view);
+
+          idleHintEl.classList.add("hidden");
+          resetBtn.disabled = false;
+          updateInfoCard(view);
+
+          const sourceName =
+            activeTilesetSignature && activeTilesetSignature.startsWith("google:")
+              ? "Google直接API"
+              : "Cesium ion (Asset 2275207)";
+          setStatus(
+            `${airport.ident} の進入視点を表示しました（${sourceName} / SSE=${MAX_SCREEN_SPACE_ERROR}）`,
+            "ok"
+          );
+        } catch (err) {
+          setStatus(err?.message || String(err), "error");
+        } finally {
+          showBtn.disabled = false;
+        }
+      }
+
+      // Wire events
+      formEl.addEventListener("submit", handleShowApproach);
+
+      resetBtn.addEventListener("click", () => {
+        if (!lastApproachView) return;
+        applyApproachCamera(lastApproachView);
+        setStatus(
+          `${lastApproachView.airport.ident} の進入視点にリセットしました。`,
+          "ok"
+        );
+      });
+
+      apiToggleBtn.addEventListener("click", () => {
+        setDrawerOpen(apiDrawer.classList.contains("hidden"));
+      });
+
+      headingInput.addEventListener("input", () => {
+        updateRunwayHint();
+        saveToStorage();
+      });
+
+      distanceSlider.addEventListener("input", () => {
+        updateDistanceReadout();
+        saveToStorage();
+      });
+
+      icaoInput.addEventListener("input", saveToStorage);
+      googleKeyInput.addEventListener("input", saveToStorage);
+      cesiumTokenInput.addEventListener("input", saveToStorage);
+      tileSourceSelect.addEventListener("change", saveToStorage);
+
+      clearKeysBtn.addEventListener("click", () => {
+        googleKeyInput.value = "";
+        cesiumTokenInput.value = "";
+        saveToStorage();
+        setStatus("保存されていたAPIキー・トークンを削除しました。", "ok");
+      });
+
+      document.querySelectorAll("[data-toggle-vis]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = document.getElementById(btn.dataset.toggleVis);
+          if (!target) return;
+          const isHidden = target.type === "password";
+          target.type = isHidden ? "text" : "password";
+          btn.textContent = isHidden ? "隠す" : "表示";
+        });
+      });
+
+      // Expose core math/parser functions for testing/inspection
+      window.shitamiCore = {
+        normalizeHeading,
+        destinationPointWGS84,
+        computeApproachCamera,
+        parseOurAirportsCsv,
+        getViewer: () => viewer,
+        getActiveTileset: () => activeTileset,
+        getLastApproachView: () => lastApproachView,
+      };
+
+      // Startup: restore localStorage, optionally preload local config, never request tiles yet.
+      loadFromStorage();
+      tryLoadOptionalLocalConfig().then(() => {
+        const hasAnyKey =
+          googleKeyInput.value.trim().length > 0 ||
+          cesiumTokenInput.value.trim().length > 0;
+        if (!hasAnyKey) {
+          setDrawerOpen(true);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

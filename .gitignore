@@ -1,0 +1,14 @@
+# Local credentials and overrides (never commit)
+config.local.json
+*.local.json
+.env
+.env.*
+
+# Python / OS / Editor artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+Thumbs.db
+*.pem
+*.key
